@@ -1,0 +1,167 @@
+body {
+  font-family: "Poppins", sans-serif;
+  margin: 0;
+  background: #0f0f0f;
+  color: rgb(255, 255, 255);
+  text-align: center;
+}
+
+header {
+  background: #121212;
+  padding: 10px 0;
+}
+header img#siteLogo{ height:36px; width:auto; margin-left:12px; vertical-align:middle; border-radius:6px; }
+header{ display:flex; align-items:center; gap:12px; padding:10px; }
+header h1{ margin:0; color:lime; font-size:1.1rem; }
+
+nav a {
+  color: lime;
+  margin: 0 10px;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: cyan;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 15px;
+  padding: 20px;
+}
+
+.product-card {
+  background: #1a1a1a;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.product-card img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.auth-container {
+  width: 300px;
+  margin: 100px auto;
+  padding: 20px;
+  background: #1e1e1e;
+  border-radius: 10px;
+}
+
+.auth-container input, button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  border: none;
+  border-radius: 5px;
+}
+
+button {
+  background: lime;
+  color: black;
+  cursor: pointer;
+}
+
+button:hover {
+  background: cyan;
+}
+
+/* Burger menu and animated navigation */
+.burger-toggle{
+  background: transparent;
+  border: none;
+  color: lime;
+  font-size: 22px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.site-nav{ display: inline-block; }
+.site-nav button{
+  background: transparent;
+  border: 1px solid rgba(0,255,0,0.18);
+  color: lime;
+  margin: 0 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.site-nav button:hover{ color: cyan; border-color: rgba(0,255,255,0.2); }
+
+/* simple page exit/enter animation hook */
+.page-exit, .page-exit *{ transition: opacity 360ms ease, transform 360ms ease; opacity: 0.0; transform: translateY(8px); }
+
+/* Mobile-friendly: collapse nav by default and show when .open */
+@media (max-width: 720px){
+  .site-nav{ display: none; position: absolute; right: 10px; top: 48px; background: rgba(0,0,0,0.7); padding: 8px; border-radius: 8px; }
+  .site-nav.open{ display: block; }
+  .site-nav button{ display: block; margin: 6px 0; }
+}
+
+/* Highlight newly synced items briefly */
+.just-synced{ box-shadow: 0 0 0 3px rgba(0,255,0,0.08) inset, 0 4px 18px rgba(0,255,0,0.06); transform: scale(1.01); transition: box-shadow 1.6s ease, transform 300ms ease; }
+
+/* network indicator small style */
+#netStatus{ font-family: inherit; font-size: 0.95rem; }
+
+/* Pending card thumbnail styles */
+.product-card.pending{ padding:10px; background:#171717; border:1px dashed rgba(255,255,255,0.04); }
+.product-card.pending .pending-thumb img{ width:100%; height:auto; border-radius:6px; display:block; }
+
+/* Make controls easier to tap on mobile */
+button, .site-nav button{ padding:10px 12px; font-size:1rem; }
+
+/* Responsive grid adjustments */
+.product-grid{ grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+
+@media (max-width:480px){
+  .product-grid{ grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+  header{ display:flex; align-items:center; justify-content:space-between; padding:8px; }
+  header img#siteLogo{ height:30px; margin-left:6px }
+  header h1{ font-size:1rem; }
+}
+
+/* Main page pending container tweak */
+#mainPending{ margin-top:18px; }
+#mainPendingContainer .product-card{ opacity:0.98 }
+
+/* Global bubbles (floating background) */
+.global-bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.global-bubbles span{position:absolute;display:block;border-radius:50%;background:rgba(0,255,102,0.06);box-shadow:0 0 24px rgba(0,255,102,0.09);opacity:0.95}
+.global-bubbles span.small{width:28px;height:28px}
+.global-bubbles span.med{width:64px;height:64px}
+.global-bubbles span.big{width:120px;height:120px}
+.global-bubbles span.xl{width:220px;height:220px}
+.global-bubbles span.one{left:6%;top:80%;animation:riseA 14s linear infinite}
+.global-bubbles span.two{left:22%;top:90%;animation:riseB 11s linear infinite}
+.global-bubbles span.three{left:40%;top:85%;animation:riseC 13s linear infinite}
+.global-bubbles span.four{left:60%;top:92%;animation:riseA 15s linear infinite}
+.global-bubbles span.five{left:78%;top:88%;animation:riseB 12s linear infinite}
+.global-bubbles span.six{left:88%;top:72%;animation:riseC 10s linear infinite}
+
+@keyframes riseA{0%{transform:translateY(0) scale(1);opacity:0.95}50%{opacity:0.6}100%{transform:translateY(-120vh) scale(1.05);opacity:0}}
+@keyframes riseB{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-40vh) scale(1.02);opacity:0.7}100%{transform:translateY(-140vh) scale(1.08);opacity:0}}
+@keyframes riseC{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-28vh) scale(0.98);opacity:0.8}100%{transform:translateY(-110vh) scale(1.02);opacity:0}}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce){
+  .global-bubbles, .global-bubbles span{animation: none !important; transition: none !important;}
+}
+
+/* Hide on small screens to reduce clutter */
+@media (max-width:480px){
+  .global-bubbles{display:none}
+}
+
+/* Per-page bubble color modifiers */
+.global-bubbles--teal span{background:rgba(0,255,220,0.06);box-shadow:0 0 22px rgba(0,255,220,0.08)}
+.global-bubbles--cyan span{background:rgba(0,200,255,0.06);box-shadow:0 0 22px rgba(0,200,255,0.08)}
+.global-bubbles--green span{background:rgba(0,255,102,0.06);box-shadow:0 0 22px rgba(0,255,102,0.08)}
+
+/* Bubble control UI (small toggle in header) */
+.bubble-toggle{position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(0,0,0,0.6);color:#fff;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;font-weight:600}
+.bubble-toggle[data-state="off"]{background:rgba(255,255,255,0.06);color:#999}
+
+

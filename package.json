@@ -1,0 +1,33 @@
+{
+  "name": "contentvault-pack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Packaging scaffold for ContentVault web app (Electron desktop + Capacitor Android)",
+  "scripts": {
+    "start:web": "npx http-server -c-1 . -p 8080",
+    "prepare:web": "powershell -Command \"Remove-Item -Recurse -Force .\\www\\* -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path .\\www | Out-Null; Get-ChildItem -File -Recurse | Where-Object { $_.FullName -notmatch 'node_modules|\\.git|www' } | ForEach-Object { $dest = Join-Path -Path .\\www -ChildPath $_.FullName.Substring((Get-Location).Path.Length + 1); $dir = Split-Path $dest; if(-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }; Copy-Item -Path $_.FullName -Destination $dest -Force }\"",
+    "cap:add:android": "npx cap add android",
+    "cap:copy": "npx cap copy",
+    "cap:open:android": "npx cap open android",
+    "electron:start": "npx electron .",
+    "electron:build": "npx electron-builder --win --mac --linux"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^5.0.0",
+    "@capacitor/core": "^5.0.0",
+    "@capacitor/android": "^5.0.0",
+    "electron": "^26.0.0",
+    "electron-builder": "^24.6.0",
+    "http-server": "^14.1.1"
+  },
+  "build": {
+    "appId": "com.contentvault.app",
+    "productName": "ContentVault",
+    "files": [
+      "**/*"
+    ],
+    "directories": {
+      "buildResources": "assets"
+    }
+  }
+}

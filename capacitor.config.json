@@ -1,0 +1,6 @@
+{
+  "appId": "com.contentvault.app",
+  "appName": "ContentVault",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

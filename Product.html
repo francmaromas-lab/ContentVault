@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+  <script defer src="nav.js"></script>
+</head>
+<body style="background-image: url('P&Cbackground.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
+  <div class="global-bubbles global-bubbles--cyan" aria-hidden="true">
+    <span class="xl one"></span>
+    <span class="big two"></span>
+    <span class="med three"></span>
+    <span class="big four"></span>
+    <span class="med five"></span>
+    <span class="small six"></span>
+  </div>
+  <header>
+    <img id="siteLogo" src="IntroLogo.jpg" alt="logo" />
+    <h1>Products</h1>
+    <div id="netStatus" style="display:inline-block;margin-left:12px;color:lime;font-weight:600">● Online</div>
+    <button class="burger-toggle" data-target="#siteNav" aria-label="Menu">☰</button>
+    <nav id="siteNav" class="site-nav" role="navigation">
+      <button data-nav="MainPage.html">Home</button>
+      <button data-nav="Product.html">Products</button>
+      <button data-nav="Reports.html">Reports</button>
+      <button data-nav="About.html">About</button>
+      <button data-nav="Contact.html">Contact</button>
+    </nav>
+  </header>
+
+  <section id="addProduct">
+    <h2>Add Product</h2>
+    <div id="uploadMsg" style="color:green; font-weight:bold; display:none;">Product uploaded successfully!</div>
+    <form id="uploadForm" enctype="multipart/form-data" method="POST" action="upload.php">
+      <input type="text" name="name" placeholder="Product Name" required>
+      <textarea name="description" placeholder="Product Description" required></textarea>
+      <input type="text" name="link" placeholder="Product Link (optional)">
+      <input type="file" name="image" accept="image/*" required>
+      <button type="submit">Upload Product</button>
+    </form>
+  </section>
+
+  <section id="pendingUploads">
+    <h2>Pending Uploads (offline)</h2>
+    <div id="pendingContainer" class="product-grid"></div>
+  </section>
+
+  <section id="productList">
+    <h2>All Products</h2>
+    <div id="productContainer" class="product-grid"></div>
+  </section>
+
+  <footer>
+    <p>© 2025 ContentVault</p>
+  </footer>
+  <script>
+    // Offline-first uploader using IndexedDB outbox
+    (function(){
+      const form = document.getElementById('uploadForm');
+      const fileInput = form.querySelector('input[type=file][name=image]');
+
+      // Simple IndexedDB helpers
+      function openDB(){
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open('contentvault-db', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if(!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function saveOutbox(item){
+        // returns a promise that resolves with the inserted id
+        return openDB().then(db => new Promise((res, rej) => {
+          const tx = db.transaction('outbox','readwrite');
+          const store = tx.objectStore('outbox');
+          const req = store.add(item);
+          req.onsuccess = function(){ res(req.result); };
+          req.onerror = function(){ rej(req.error); };
+        }));
+      }
+
+      function getAllOutbox(){
+        return openDB().then(db => new Promise((res, rej) => {
+          const tx = db.transaction('outbox','readonly');
+          const req = tx.objectStore('outbox').getAll();
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        }));
+      }
+
+      function deleteOutbox(id){
+        return openDB().then(db => new Promise((res, rej) => {
+          const tx = db.transaction('outbox','readwrite');
+          tx.objectStore('outbox').delete(id);
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        }));
+      }
+
+      // Pending UI helpers
+      function renderPending(item, id){
+        try{
+          var container = document.getElementById('pendingContainer');
+          if(!container) return;
+          // prepare thumbnail placeholder
+          var thumbHtml = '<div class="pending-thumb" style="height:120px;background:#222;display:flex;align-items:center;justify-content:center;color:#aaa;">Pending</div>';
+          var html = `
+            <div class="product-card pending" data-outbox-id="${id}">
+              ${thumbHtml}
+              <h3>${escapeHtml(item.name)}</h3>
+              <p>${escapeHtml(item.description)}</p>
+              <div style="margin-top:8px; display:flex; gap:8px;">
+                <button class="retry-btn" data-id="${id}">Retry</button>
+                <button class="cancel-btn" data-id="${id}">Cancel</button>
+              </div>
+            </div>`;
+          container.insertAdjacentHTML('afterbegin', html);
+          updatePendingCount();
+          // render thumbnail if we have a Blob
+          if(item && item.file){
+            var el = document.querySelector('[data-outbox-id="'+id+'"] .pending-thumb');
+            if(el){
+              try{
+                var url = URL.createObjectURL(item.file);
+                el.innerHTML = '<img src="'+url+'" style="max-width:100%; max-height:120px; display:block; border-radius:6px;"/>';
+                // revoke URL later when the image is removed
+              }catch(e){ console.log('thumbnail failed', e); }
+            }
+          }
+        }catch(e){ console.log('renderPending', e); }
+      }
+
+      function removePending(id){
+        var el = document.querySelector('[data-outbox-id="'+id+'"]');
+        if(el) { el.parentNode.removeChild(el); updatePendingCount(); }
+      }
+
+      // pending count in header
+      function updatePendingCount(){
+        getAllOutbox().then(items => {
+          var count = items ? items.length : 0;
+          var el = document.getElementById('pendingCount');
+          if(!el){
+            var h = document.querySelector('header h1');
+            if(h){ var span = document.createElement('span'); span.id='pendingCount'; span.style.marginLeft='10px'; span.style.fontSize='0.9rem'; span.style.color='lightyellow'; h.parentNode.insertBefore(span, h.nextSibling); el = span; }
+          }
+          if(el) el.textContent = count ? ('Pending: '+count) : '';
+        }).catch(()=>{});
+      }
+
+      // event delegation for retry/cancel buttons
+      document.addEventListener('click', function(e){
+        var retry = e.target.closest('.retry-btn');
+        if(retry){
+          var id = Number(retry.getAttribute('data-id'));
+          // fetch single outbox entry and attempt send
+          openDB().then(db => new Promise((res, rej) => {
+            var tx = db.transaction('outbox','readonly'); var req = tx.objectStore('outbox').get(id); req.onsuccess = ()=> res(req.result); req.onerror = ()=> rej(req.error);
+          })).then(item => {
+            if(!item) return alert('Item not found');
+            sendEntry(item).then(product => deleteOutbox(id).then(()=> { removePending(id); appendProduct(product); appendRecent(product); })).catch(err => alert('Retry failed'));
+          }).catch(()=> alert('Retry failed'));
+        }
+        var cancel = e.target.closest('.cancel-btn');
+        if(cancel){
+          var id = Number(cancel.getAttribute('data-id'));
+          if(!confirm('Cancel this pending upload?')) return;
+          deleteOutbox(id).then(()=> removePending(id)).catch(()=> alert('Failed to remove'));
+        }
+      });
+
+      function escapeHtml(s){ return String(s).replace(/[&<>\"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]; }); }
+
+      // Append product to DOM using makeCard from script.js (if available)
+      function appendProduct(product){
+        try{
+          var container = document.getElementById('productContainer');
+          if(container && typeof makeCard === 'function'){
+            container.insertAdjacentHTML('afterbegin', makeCard(product));
+          }
+        }catch(e){ console.log('appendProduct error', e); }
+      }
+
+      // Also append to recentProducts section if present and highlight briefly
+      function appendRecent(product){
+        try{
+          var recent = document.getElementById('recentProducts');
+          if(!recent) return;
+          var nodeHtml = makeCard(product);
+          recent.insertAdjacentHTML('afterbegin', nodeHtml);
+          // highlight the newly added card
+          var first = recent.firstElementChild;
+          if(first){ first.classList.add('just-synced'); setTimeout(()=> first.classList.remove('just-synced'), 2200); }
+        }catch(e){ console.log('appendRecent error', e); }
+      }
+
+      // Send a single entry to server using fetch and expect JSON product back
+      function sendEntry(entry){
+        const formData = new FormData();
+        formData.append('name', entry.name);
+        formData.append('description', entry.description);
+        formData.append('link', entry.link || '');
+        // entry.file is stored as Blob in IndexedDB
+        formData.append('image', entry.file, entry.filename || 'upload');
+
+        return fetch('upload.php', { method: 'POST', body: formData, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(resp => {
+            if(!resp.ok) throw new Error('Upload failed');
+            return resp.json();
+          });
+      }
+
+      // Process outbox queue
+      function processOutbox(){
+        if(!navigator.onLine) return;
+        return getAllOutbox().then(items => {
+          if(!items || items.length === 0) return 0;
+          // sequentially process
+          let chain = Promise.resolve();
+          items.forEach(item => {
+            chain = chain.then(() => sendEntry(item).then(product => {
+              // delete after successful server response and append returned product
+              return deleteOutbox(item.id).then(() => { removePending(item.id); appendProduct(product); appendRecent(product); });
+            }).catch(err => {
+              console.log('Failed to send queued entry', err);
+              // stop processing on first failure
+              throw err;
+            }));
+          });
+          return chain.then(() => items.length);
+        }).then(processedCount => {
+          // Only redirect if we actually processed (sent) items
+          if(processedCount && processedCount > 0){
+            if(window.location.pathname.endsWith('Product.html')){
+              var el = document.getElementById('uploadMsg'); if(el){ el.textContent = 'Offline uploads synced.'; el.style.display = 'block'; }
+            }
+          }
+          // update localStorage with latest data
+          fetch('data.json').then(res => res.json()).then(data => {
+            localStorage.setItem('products', JSON.stringify(data));
+          }).catch(() => {});
+        }).catch(err => console.log('Outbox processing stopped or failed:', err));
+      }
+
+      // Intercept form submit
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const name = form.querySelector('input[name=name]').value.trim();
+        const description = form.querySelector('textarea[name=description]').value.trim();
+        const link = form.querySelector('input[name=link]').value.trim();
+        const file = fileInput.files[0];
+        if(!name || !description || !file){ alert('Please complete all fields and choose an image.'); return; }
+
+        // Always try immediate upload first
+        const fd = new FormData();
+        fd.append('name', name);
+        fd.append('description', description);
+        fd.append('link', link);
+        fd.append('image', file, file.name);
+        fetch('upload.php', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(resp => {
+            if(!resp.ok) throw new Error('Upload failed');
+            return resp.json();
+          })
+          .then(product => {
+            let products = JSON.parse(localStorage.getItem('products')) || [];
+            products.unshift(product);
+            localStorage.setItem('products', JSON.stringify(products));
+            appendProduct(product);
+            var el = document.getElementById('uploadMsg'); if(el){ el.style.display = 'block'; el.textContent = 'Product uploaded!'; }
+            form.reset();
+          })
+          .catch(err => {
+            // if upload fails, save locally to outbox and render pending
+            file.arrayBuffer().then(buf => {
+              const blob = new Blob([buf], { type: file.type });
+              saveOutbox({ name, description, link, file: blob, filename: file.name }).then(id => {
+                let products = JSON.parse(localStorage.getItem('products')) || [];
+                products.unshift({
+                  name,
+                  description,
+                  image: 'pending',
+                  link
+                });
+                localStorage.setItem('products', JSON.stringify(products));
+                renderPending({ name, description, link }, id);
+                alert('Upload failed — saved locally and will retry when online.');
+                form.reset();
+              });
+            });
+          });
+      });
+
+      // Lightweight reachability probe — navigator.onLine can be unreliable (returns true when connected to a captive portal or local network)
+      function isActuallyOnline(timeout){
+        timeout = timeout || 4000;
+        return new Promise(function(resolve){
+          var done = false;
+          var timer = setTimeout(function(){ done = true; resolve(false); }, timeout);
+          // Use a small local endpoint that is expected to respond quickly
+          fetch('fetch_products.php?probe=1', { method: 'GET', cache: 'no-store', credentials: 'same-origin' }).then(function(resp){
+            if(done) return; clearTimeout(timer); resolve(resp && resp.ok);
+          }).catch(function(){ if(done) return; clearTimeout(timer); resolve(false); });
+        });
+      }
+
+      // Attempt to process outbox on load and when going online
+      var netEl = document.getElementById('netStatus');
+      function updateNetStatus(){
+        if(!netEl) return;
+        if(navigator.onLine){ netEl.textContent = '● Online'; netEl.style.color='lime';
+          // verify actual internet connectivity before processing queued uploads
+          isActuallyOnline(4000).then(function(ok){ if(ok) processOutbox(); });
+        }
+        else { netEl.textContent = '○ Offline'; netEl.style.color='tomato'; }
+      }
+      window.addEventListener('online', function(){ updateNetStatus(); });
+      window.addEventListener('offline', function(){ updateNetStatus(); });
+      updateNetStatus();
+      // Render existing pending items on load
+      getAllOutbox().then(items => {
+        if(items && items.length){
+          items.forEach(i => renderPending(i, i.id));
+        }
+      }).catch(()=>{});
+  // Try once on load: only attempt if we appear online and the probe confirms connectivity
+  isActuallyOnline(3000).then(function(ok){ if(ok) setTimeout(processOutbox, 600); });
+    })();
+  </script>
+  <script>
+    // Show success message when redirected after upload
+    (function(){
+      var params = new URLSearchParams(window.location.search);
+      if(params.get('upload') === 'success'){
+        var el = document.getElementById('uploadMsg');
+        if(el) el.style.display = 'block';
+      }
+    })();
+  </script>
+</body>
+<script src="bubble-control.js" defer></script>
+</html>

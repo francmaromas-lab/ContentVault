@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="nav.js"></script>
+</head>
+<body>
+  <div class="global-bubbles global-bubbles--green" aria-hidden="true">
+    <span class="xl one"></span>
+    <span class="big two"></span>
+    <span class="med three"></span>
+    <span class="big four"></span>
+    <span class="med five"></span>
+    <span class="small six"></span>
+  </div>
+  <header>
+    <img id="siteLogo" src="IntroLogo.jpg" alt="logo" />
+    <h1>Account</h1>
+    <button class="burger-toggle" data-target="#siteNav" aria-label="Menu">☰</button>
+    <nav id="siteNav" class="site-nav" role="navigation">
+      <button data-nav="MainPage.html">Home</button>
+      <button data-nav="Product.html">Products</button>
+      <button data-nav="Reports.html">Reports</button>
+      <button data-nav="About.html">About</button>
+      <button data-nav="Contact.html">Contact</button>
+      <button data-nav="Signup.html">Sign Up</button>
+    </nav>
+  </header>
+
+  <section class="auth-container">
+    <h2>Login</h2>
+    <form id="loginForm" method="POST" action="save_user.php">
+      <input type="text" name="username" placeholder="Username" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+    <div id="loginMsg" role="status" style="display:none; margin-top:8px;"></div>
+    <p>Don’t have an account? <button data-nav="Signup.html">Sign Up</button></p>
+  </section>
+  <script src="bubble-control.js" defer></script>
+</body>
+<script>
+// AJAX + offline queue for login
+(function(){
+  const form = document.getElementById('loginForm');
+  const msgEl = document.getElementById('loginMsg');
+
+  function openDB(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('contentvault-auth', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('auth-outbox', { keyPath: 'id', autoIncrement: true }); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  function saveOut(item){ return openDB().then(db => new Promise((res, rej)=>{ const tx=db.transaction('auth-outbox','readwrite'); tx.objectStore('auth-outbox').add(item); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
+  function getAll(){ return openDB().then(db => new Promise((res, rej)=>{ const tx=db.transaction('auth-outbox','readonly'); const req=tx.objectStore('auth-outbox').getAll(); req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); })); }
+  function del(id){ return openDB().then(db => new Promise((res, rej)=>{ const tx=db.transaction('auth-outbox','readwrite'); tx.objectStore('auth-outbox').delete(id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
+
+  function show(msg, ok){ msgEl.style.display='block'; msgEl.textContent = msg; msgEl.style.color = ok ? 'lime' : 'tomato'; }
+
+  function send(item){
+    const fd = new FormData(); fd.append('username', item.username); fd.append('password', item.password);
+    const url = item.type === 'signup' ? 'signup.php' : 'save_user.php';
+    return fetch(url, { method:'POST', body: fd, credentials:'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.json());
+  }
+
+  function processQueue(){ if(!navigator.onLine) return; return getAll().then(items => {
+    if(!items || items.length===0) return;
+    let chain = Promise.resolve();
+    items.forEach(i => { chain = chain.then(()=> send(i).then(resp => del(i.id)).catch(()=>{ throw new Error('stop'); })); });
+    return chain;
+  }).catch(()=>{});
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const username = form.querySelector('input[name=username]').value.trim();
+    const password = form.querySelector('input[name=password]').value;
+    if(!username || !password){ show('Please enter username and password', false); return; }
+
+    if(navigator.onLine){
+      const fd = new FormData(); fd.append('username', username); fd.append('password', password);
+      fetch('save_user.php', { method:'POST', body: fd, credentials:'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.json())
+        .then(json => {
+          if(json && json.success){ show('Login successful — redirecting...', true); setTimeout(()=> window.location.href='MainPage.html', 600); }
+          else { show(json.message || 'Login failed', false); }
+        })
+        .catch(err => {
+          // Save to outbox
+          saveOut({ type:'login', username, password }).then(()=> show('Offline: saved login and will retry when online', false));
+        });
+    } else {
+      saveOut({ type:'login', username, password }).then(()=> show('Offline: saved login and will retry when online', false));
+    }
+  });
+
+  window.addEventListener('online', function(){ processQueue(); });
+  setTimeout(processQueue, 600);
+})();
+</script>
+</html>

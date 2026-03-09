@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intro</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="nav.js"></script>
+</head>
+<body style="background-image: url('IntroBackground.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
+  <div class="global-bubbles global-bubbles--green" aria-hidden="true">
+    <span class="xl one"></span>
+    <span class="big two"></span>
+    <span class="med three"></span>
+    <span class="big four"></span>
+    <span class="med five"></span>
+    <span class="small six"></span>
+  </div>
+  
+  <section class="intro" id="introCard">
+    <!-- Intro logo (center card) -->
+    <img src="IntroLogo.jpg" alt="Intro logo" id="introLogo" style="max-width:160px; display:block; margin:0 auto 12px">
+
+    <h1>Welcome to ContentVault</h1>
+    <p>Explore, create, and share your products freely — online or offline.</p>
+
+    <!-- Button to go to main page -->
+    <button id="startBtn">Get Started</button>
+  </section>
+
+  <style>
+    /* Small entry animation so page feels smooth but simple */
+    #introCard { opacity:0; transform: translateY(14px); transition: opacity 600ms ease, transform 600ms ease; max-width:720px; margin:36px auto; text-align:center }
+    #introCard.visible { opacity:1; transform: translateY(0); }
+    #introLogo { border-radius:8px }
+    #startBtn { padding:10px 14px; font-size:1rem; cursor:pointer }
+  </style>
+
+  <script>
+    // Show with a small delay for smooth entrance
+    window.addEventListener('DOMContentLoaded', function(){
+      setTimeout(function(){ document.getElementById('introCard').classList.add('visible'); }, 80);
+      document.getElementById('startBtn').addEventListener('click', function(){
+        // exit animation then navigate to main page
+        var card = document.getElementById('introCard');
+        card.style.transition = 'opacity 400ms ease, transform 400ms ease';
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(-20px) scale(0.98)';
+        setTimeout(function(){ window.location.href = 'MainPage.html'; }, 420);
+      });
+    });
+  </script>
+    <script src="bubble-control.js" defer></script>
+    </body>
+  </html>
+

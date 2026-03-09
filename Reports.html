@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="nav.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @media print {
+      header, nav, .burger-toggle, button[onclick="window.print()"] { display: none !important; }
+      body { background: white !important; }
+      .global-bubbles { display: none !important; }
+      section { page-break-inside: avoid; }
+      h2 { page-break-after: avoid; }
+      .product-grid { display: block !important; }
+      .product-card { break-inside: avoid; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body style="background-image: url('P&Cbackground.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
+  <div class="global-bubbles global-bubbles--cyan" aria-hidden="true">
+    <span class="xl one"></span>
+    <span class="big two"></span>
+    <span class="med three"></span>
+    <span class="big four"></span>
+    <span class="med five"></span>
+    <span class="small six"></span>
+  </div>
+  <header>
+    <img id="siteLogo" src="IntroLogo.jpg" alt="logo" />
+    <h1>Reports</h1>
+    <button onclick="window.print()" style="margin-left: 20px; padding: 10px;">Print Reports</button>
+    <button onclick="loadReports()" style="margin-left: 10px; padding: 10px;">Refresh Reports</button>
+    <button class="burger-toggle" data-target="#siteNav" aria-label="Menu">☰</button>
+    <nav id="siteNav" class="site-nav" role="navigation">
+      <button data-nav="MainPage.html">Home</button>
+      <button data-nav="Product.html">Products</button>
+      <button data-nav="Reports.html">Reports</button>
+      <button data-nav="About.html">About</button>
+      <button data-nav="Contact.html">Contact</button>
+    </nav>
+  </header>
+
+  <section id="officialReports">
+    <h2>Official Reports Produced by the System</h2>
+    <div id="productReports" class="product-grid"></div>
+  </section>
+
+  <section id="computedSummaries">
+    <h2>Computed Summaries</h2>
+    <div id="summaries">
+      <p>Total Products: <span id="totalProducts">0</span></p>
+      <p>Total Users: <span id="totalUsers">0</span></p>
+    </div>
+  </section>
+
+  <section id="graphicalReports">
+    <h2>Graphical Reports</h2>
+    <canvas id="reportsChart" width="400" height="200"></canvas>
+  </section>
+
+  <script>
+    async function loadReports() {
+      try {
+        // Load products from localStorage or fetch
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        if (!products.length) {
+          const productsResponse = await fetch('data.json');
+          products = await productsResponse.json();
+          localStorage.setItem('products', JSON.stringify(products));
+        }
+        document.getElementById('totalProducts').textContent = products.length;
+
+        // Load users
+        const usersResponse = await fetch('users.json');
+        const users = await usersResponse.json();
+        document.getElementById('totalUsers').textContent = users.length;
+
+        // Display products
+        const productReports = document.getElementById('productReports');
+        products.forEach(product => {
+          const card = document.createElement('div');
+          card.className = 'product-card';
+          card.innerHTML = `
+            <img src="${product.image}" alt="${product.name}" style="max-width:100%; height:120px; object-fit:cover;">
+            <h3>${product.name}</h3>
+            <p>${product.description}</p>
+            <a href="${product.link}" target="_blank">View Product</a>
+          `;
+          productReports.appendChild(card);
+        });
+
+        // Graphical report
+        const ctx = document.getElementById('reportsChart').getContext('2d');
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Products', 'Users'],
+            datasets: [{
+              label: 'Count',
+              data: [products.length, users.length],
+              backgroundColor: ['rgba(75, 192, 192, 0.2)', 'rgba(153, 102, 255, 0.2)'],
+              borderColor: ['rgba(75, 192, 192, 1)', 'rgba(153, 102, 255, 1)'],
+              borderWidth: 1
+            }]
+          },
+          options: {
+            scales: {
+              y: {
+                beginAtZero: true
+              }
+            }
+          }
+        });
+      } catch (error) {
+        console.error('Error loading reports:', error);
+      }
+    }
+
+    window.loadReports = loadReports;
+    window.addEventListener('DOMContentLoaded', loadReports);
+</body>
+</html>

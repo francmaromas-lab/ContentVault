@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Ocean Mist Poster",
+    "description": "A calming blue digital artwork inspired by sea waves.",
+    "image": "uploads/oceanmist.jpg",
+    "link": "https://example.com/oceanmist"
+  },
+  {
+    "name": "TechCore Theme",
+    "description": "A dark neon UI template for web projects.",
+    "image": "uploads/techcore.jpg",
+    "link": "https://example.com/techcore"
+  },
+  {
+    "name": "LeafGlow Wallpaper",
+    "description": "Nature-inspired wallpaper pack with glowing greens.",
+    "image": "uploads/leafglow.jpg",
+    "link": "https://example.com/leafglow"
+  }
+]

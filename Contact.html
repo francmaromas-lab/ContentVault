@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="nav.js"></script>
+</head>
+<body style="background-image: url('P&Cbackground.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
+  <div class="global-bubbles global-bubbles--teal" aria-hidden="true">
+    <span class="xl one"></span>
+    <span class="big two"></span>
+    <span class="med three"></span>
+    <span class="big four"></span>
+    <span class="med five"></span>
+    <span class="small six"></span>
+  </div>
+  <header>
+    <img id="siteLogo" src="IntroLogo.jpg" alt="logo" />
+    <h1>Contact Us</h1>
+    <button class="burger-toggle" data-target="#siteNav" aria-label="Menu">☰</button>
+    <nav id="siteNav" class="site-nav" role="navigation">
+      <button data-nav="MainPage.html">Home</button>
+      <button data-nav="Product.html">Products</button>
+      <button data-nav="Reports.html">Reports</button>
+      <button data-nav="About.html">About</button>
+      <button data-nav="Contact.html">Contact</button>
+    </nav>
+  </header>
+  <section>
+    <form>
+      <input type="text" placeholder="Your Name" required>
+      <input type="email" placeholder="Your Email" required>
+      <textarea placeholder="Your Message" required></textarea>
+      <button type="submit">Send</button>
+    </form>
+  </section>
+  <script src="bubble-control.js" defer></script>
+</body>
+</html>
